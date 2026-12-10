@@ -28,7 +28,7 @@ The first run generates every dataset and computes its features. On the 1/8 grid
 | `basis_functions.py` | The four waveform types the generator sums |
 | `zcr_sa_features.py` | Noise-robust zero-crossing rate and spike ratio features |
 
-`generate_time_series.py` and `basis_functions.py` come from the Los Alamos Machine Learning Shock Time-Series framework. `generate_time_series.py` has our added generation modes. The code uses these copies, not an installed `gen_srs_public` package, when they are in the folder.
+`generate_time_series.py` and `basis_functions.py` come from the Los Alamos Machine Learning Shock Time-Series framework. 
 
 ## Your own data
 
