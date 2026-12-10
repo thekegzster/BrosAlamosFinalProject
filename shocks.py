@@ -3,7 +3,7 @@ shocks.py
 Generating shocks with the team's generator, and turning shocks into features.
 
 Needs basis_functions.py, generate_time_series.py and zcr_sa_features.py in the
-same folder (or one folder up). catch22 features need the pycatch22 package.
+same folder. catch22 features need the pycatch22 package.
 """
 import importlib
 import os
@@ -33,33 +33,25 @@ TS_LENGTH = 9_000
 
 
 # ------------------------------------------------------------------ generator
-# Load the team's generator: gen_srs_public if installed, else the copies in the project folder.
+# Load the generator: the copies next to this file first (they have the fixed and
+# balanced modes), else an installed gen_srs_public package.
 def _import_generator():
-    try:
-        from gen_srs_public.Data import basis_functions as bf
-        from gen_srs_public.Data import generate_time_series as gts
+    if (PROJECT_DIR / "generate_time_series.py").exists():
+        # generate_time_series.py does `from .basis_functions import ...`, so it must
+        # be loaded as part of a package. Make a throwaway package over the folder.
+        if "_capstone_gen" not in sys.modules:
+            pkg = types.ModuleType("_capstone_gen")
+            pkg.__path__ = [str(PROJECT_DIR)]
+            sys.modules["_capstone_gen"] = pkg
+        bf = importlib.import_module("_capstone_gen.basis_functions")
+        gts = importlib.import_module("_capstone_gen.generate_time_series")
         return bf, gts
-    except ImportError:
-        pass
-    # generate_time_series.py does `from .basis_functions import ...`, so it must
-    # be loaded as part of a package. Make a throwaway package over the folder.
-    if "_capstone_gen" not in sys.modules:
-        pkg = types.ModuleType("_capstone_gen")
-        pkg.__path__ = [str(PROJECT_DIR)]
-        sys.modules["_capstone_gen"] = pkg
-    bf = importlib.import_module("_capstone_gen.basis_functions")
-    gts = importlib.import_module("_capstone_gen.generate_time_series")
+    from gen_srs_public.Data import basis_functions as bf
+    from gen_srs_public.Data import generate_time_series as gts
     return bf, gts
 
 
-# Settings the team's notebooks used (GenerateData.ipynb, nn_geometry_analysis.ipynb)
-DEFAULT_OPTIONS = {
-    "decayed_sine": {"freq_range": (10, 4_096), "decay_range": (2.0, 100.0)},
-    "morlet_wavelet": {"freq_range": (10, 4_096), "damp_range": (0.01, 10.0)},
-    "sawtooth": {},
-    "rbf": {"frac_range": (1.5, 25.0), "decay_frac": 0.01},
-}
-# Settings from GenerateData.ipynb
+# Default per-type settings (same as GenerateData.ipynb)
 DEFAULT_OPTIONS = {
     "decayed_sine": {"freq_range": (10, 4_096), "decay_range": (2.0, 100.0)},
     "morlet_wavelet": {"freq_range": (10, 4_096), "damp_range": (0.01, 10.0)},

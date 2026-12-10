@@ -537,23 +537,7 @@ def summarize(results, n_boot=2000, seed=0):
 
 
 # =====================================================================
-# 8) Objective for a future refinement search
-# =====================================================================
-# Generate one new mix, store it, and score it against a test (used by the searches).
-def score_recipe(runner, cfg, test_id, recipe, overrides=None, seed=None, n_shocks=400, variant="search"):
-    spec = {"recipe": recipe, "variant": variant, "overrides": overrides or {}, "n_shocks": n_shocks, "source": "search",
-            "seed": seed if seed is not None else _seed_for(recipe, variant, 40_000, "distinct")}
-    sets = FEATURE_SPACES[cfg["feature_space"]]["sets"]
-    verbose, runner.lib.verbose = runner.lib.verbose, False
-    try:
-        (i,) = runner.lib.add([spec], sets=sets)
-    finally:
-        runner.lib.verbose = verbose
-    return runner.scores(cfg, test_id, cand_ids=[i]).iloc[0]
-
-
-# =====================================================================
-# 9) Your own dataset (unknown or known mix)
+# 8) Your own dataset (unknown or known mix)
 # =====================================================================
 # A dataset you bring (array of shocks) that can be scored like a test.
 class ExternalData:
