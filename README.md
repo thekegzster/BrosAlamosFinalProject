@@ -27,6 +27,8 @@ The first run generates every dataset and computes its features. On the 1/8 grid
 | `generate_time_series.py` | The shock generator, with our added `fixed` and `balanced` modes |
 | `basis_functions.py` | The four waveform types the generator sums |
 | `zcr_sa_features.py` | Noise-robust zero-crossing rate and spike ratio features |
+| `feature_study.py` | Condensed file containing full implementation of feature selection methods, and gap validation
+| `demo_notebook.ipynb` | Demonstration of feature selection process and gap validation
 
 `generate_time_series.py` and `basis_functions.py` come from the Los Alamos Machine Learning Shock Time-Series framework. 
 
