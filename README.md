@@ -26,6 +26,7 @@ The first run generates every dataset and computes its features. On the 1/8 grid
 | `shocks.py` | Generates shocks and computes the features (scalar features, noise-robust zero-crossing rate and spike ratio, catch22) |
 | `generate_time_series.py` | The shock generator, with our added `fixed` and `balanced` modes |
 | `basis_functions.py` | The four waveform types the generator sums |
+| `spectrum_svm_study.py` | Labels shocks by frequency content and compares with scalar features. |
 
 `generate_time_series.py` and `basis_functions.py` come from the Los Alamos Machine Learning Shock Time-Series framework. `generate_time_series.py` has our added generation modes.
 
