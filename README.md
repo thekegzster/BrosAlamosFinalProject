@@ -27,7 +27,7 @@ The first run generates every dataset and computes its features. On the 1/8 grid
 | `generate_time_series.py` | The shock generator, with our added `fixed` and `balanced` modes |
 | `basis_functions.py` | The four waveform types the generator sums |
 
-`generate_time_series.py` and `basis_functions.py` come from the Los Alamos Machine Learning Shock Time-Series framework. `generate_time_series.py` has our added generation modes. The code uses these copies, not an installed `gen_srs_public` package, when they are in the folder.
+`generate_time_series.py` and `basis_functions.py` come from the Los Alamos Machine Learning Shock Time-Series framework. `generate_time_series.py` has our added generation modes.
 
 ## Your own data
 
