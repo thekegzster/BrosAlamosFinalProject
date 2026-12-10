@@ -2,8 +2,8 @@
 shocks.py
 Generating shocks with the team's generator, and turning shocks into features.
 
-Needs basis_functions.py, generate_time_series.py and zcr_sa_features.py in the
-same folder. catch22 features need the pycatch22 package.
+Needs basis_functions.py and generate_time_series.py in the same folder.
+catch22 features need the pycatch22 package.
 """
 import importlib
 import os
@@ -255,28 +255,67 @@ def scalar_features(X, fs=SAMPLE_RATE, denoise=True, chunk=100):
     return pd.concat(parts, ignore_index=True)
 
 
-# ------------------------------------------------------------------ Sam's features and catch22
-# Import zcr_sa_features.py from the project folder.
-def _zcr_module():
-    import zcr_sa_features as zs
-    # zcr_sa_features.py uses np without importing it; patch so it runs as-is.
-    if not hasattr(zs, "np"):
-        zs.np = np
-    return zs
+# ------------------------------------------------------------------ Sam's features
+# Noise-robust zero-crossing rate and spike ratio (formerly zcr_sa_features.py).
+
+# Scale each shock so its peak magnitude is 1 (so the features also work on unnormalized shocks).
+def _peak_normalize(X):
+    X = np.asarray(X, dtype=np.float64)
+    peak = np.abs(X).max(axis=1, keepdims=True)
+    return X / np.where(peak == 0, 1.0, peak)
 
 
-# Sam's two features: noise-robust zero-cross rate and slope abruptness.
+# Noise level per shock: the q-th percentile of the RMS of win-sample windows.
+def _noise_sigma(X, win=64, q=10):
+    N, L = X.shape
+    n_win = L // win
+    W = X[:, :n_win * win].reshape(N, n_win, win)
+    return np.percentile(np.sqrt((W ** 2).mean(axis=2)), q, axis=1)
+
+
+# Replace each 0 in a (-1, 0, +1) array with the most recent nonzero value; leading zeros stay 0.
+def _hold_last_state(s):
+    idx = np.where(s != 0, np.arange(s.shape[1]), 0)
+    idx = np.maximum.accumulate(idx, axis=1)        # index of the last nonzero so far
+    return np.take_along_axis(s, idx, axis=1)
+
+
+# Zero-crossing rate that ignores crossings inside the noise, in Hz.
+# k_sigma: dead-band half-width in noise levels; h_max: the band is never wider than this share of the peak.
+def zcr_features(X, fs, k_sigma=5.0, win=64, q=10, h_max=0.5):
+    X = _peak_normalize(X)
+    h = np.minimum(k_sigma * _noise_sigma(X, win, q), h_max)[:, None] + 1e-12   # dead band per shock
+    s = np.where(X > h, 1, np.where(X < -h, -1, 0)).astype(np.int8)            # side of the band
+    state = _hold_last_state(s)                     # samples inside the band keep the last side
+    n_cross = (state[:, 1:] * state[:, :-1] == -1).sum(axis=1)
+    above = np.abs(X) > h                           # active region: first to last sample outside the band
+    any_above = above.any(axis=1)
+    first = np.argmax(above, axis=1)
+    last = X.shape[1] - 1 - np.argmax(above[:, ::-1], axis=1)
+    span = np.where(any_above, last - first + 1, 1)
+    return {"n_cross": n_cross, "zcr_hz": 0.5 * n_cross * fs / span,
+            "active_frac": any_above * span / X.shape[1]}
+
+
+# Spike ratio: largest one-sample step vs. the p-th percentile step (log10; < 0.3 smooth, > 1 abrupt).
+def abruptness_features(X, p=99):
+    a = np.abs(np.diff(_peak_normalize(X), axis=1))
+    j_max = a.max(axis=1)
+    return {"jump_frac": j_max, "log_spike_ratio": np.log10(j_max / (np.percentile(a, p, axis=1) + 1e-12))}
+
+
+# Sam's two features used by the NN method: log zero-crossing rate and log spike ratio.
 def zcr_sa_features(X):
-    zs = _zcr_module()
     out = []
     for chunk in np.array_split(X, max(1, len(X) // 250)):   # chunks keep memory low
-        z = zs.zcr_features(chunk, SAMPLE_RATE)
-        a = zs.abruptness_features(chunk)
+        z = zcr_features(chunk, SAMPLE_RATE)
+        a = abruptness_features(chunk)
         out.append(pd.DataFrame({"log_zcr": np.log10(z["zcr_hz"] + 1.0),
                                  "log_spike_ratio": a["log_spike_ratio"]}))
     return pd.concat(out, ignore_index=True)
 
 
+# ------------------------------------------------------------------ catch22
 # catch22 for a list of shocks (one worker's share).
 def _c22_chunk(rows):
     import pycatch22

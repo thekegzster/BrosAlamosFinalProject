@@ -23,14 +23,11 @@ The first run generates every dataset and computes its features. On the 1/8 grid
 | `nn_experiments.ipynb` | Runs the whole comparison and makes the figures and tables |
 | `nn_report.py` | The comparison, figures, worked example and averaging-rule table used by the notebook |
 | `nn_pipeline.py` | Dataset storage and caching, feature spaces, and the nearest-neighbor gaps |
-| `shocks.py` | Generates shocks and computes the features |
+| `shocks.py` | Generates shocks and computes the features (scalar features, noise-robust zero-crossing rate and spike ratio, catch22) |
 | `generate_time_series.py` | The shock generator, with our added `fixed` and `balanced` modes |
 | `basis_functions.py` | The four waveform types the generator sums |
-| `zcr_sa_features.py` | Noise-robust zero-crossing rate and spike ratio features |
-| `feature_study.py` | Condensed file containing full implementation of feature selection methods, and gap validation
-| `demo_notebook.ipynb` | Demonstration of feature selection process and gap validation
 
-`generate_time_series.py` and `basis_functions.py` come from the Los Alamos Machine Learning Shock Time-Series framework. 
+`generate_time_series.py` and `basis_functions.py` come from the Los Alamos Machine Learning Shock Time-Series framework. `generate_time_series.py` has our added generation modes. The code uses these copies, not an installed `gen_srs_public` package, when they are in the folder.
 
 ## Your own data
 
